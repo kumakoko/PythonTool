@@ -26,7 +26,12 @@ class ImageWizardMainDialog(MainDialog.MainDialog):
         self.m_comboBoxSuffix.Append(".bmp")
         self.m_comboBoxSuffix.SetValue(".png")
         self.m_ImageViewAndGrid = ImageViewAndGrid.ImageViewAndGrid(self.m_scrolledWindowImageViewAndGrid)
+        # 让纹理尺寸调整列表支持拖拽图片文件，拖入后自动读取原宽高并填充各列
+        self.m_listCtrlResizedTextures.SetDropTarget(
+            FileDropTarget.TextureListCtrlFileDropTarget(self.m_listCtrlResizedTextures))
         self._InitClipInfoListControl()
+        self._InitResizedTexturesListControl()
+        self._SetTextureResizeOutputDirButtonLabel(u"选择导出目录")
         self.m_clipInfoData = {}
         self.m_comboBoxClipInfo.Bind(wx.EVT_COMBOBOX, self.OnComboBoxClipInfoSelected)
         self.m_colourPickerTransparent.SetColour(wx.Colour(247, 0, 255))
@@ -38,6 +43,23 @@ class ImageWizardMainDialog(MainDialog.MainDialog):
         self.m_listCtrlClipInfo.InsertColumn(2, u"图块左上Y", width=70)
         self.m_listCtrlClipInfo.InsertColumn(3, u"图块宽度", width=60)
         self.m_listCtrlClipInfo.InsertColumn(4, u"图块高度", width=60)
+
+    def _InitResizedTexturesListControl(self):
+        # 初始化“纹理图片尺寸调整”列表控件（m_listCtrlResizedTextures）的列
+        self.m_listCtrlResizedTextures.InsertColumn(0, u"纹理名字", width=250)  # 第1列：纹理的名字（字符串）
+        self.m_listCtrlResizedTextures.InsertColumn(1, u"原宽度", width=80)    # 第2列：纹理原宽度（整数）
+        self.m_listCtrlResizedTextures.InsertColumn(2, u"原高度", width=80)    # 第3列：纹理原高度（整数）
+        self.m_listCtrlResizedTextures.InsertColumn(3, u"新宽度", width=80)    # 第4列：纹理新宽度（整数）
+        self.m_listCtrlResizedTextures.InsertColumn(4, u"新高度", width=80)    # 第5列：纹理新高度（整数）
+
+    def _SetTextureResizeOutputDirButtonLabel(self, label):
+        # wx.DirPickerCtrl 没有直接设置按钮文字的方法，
+        # 这里遍历它的子控件，找到内部的按钮后修改文字
+        for child in self.m_dirPickerTextureResizeOutputDir.GetChildren():
+            if isinstance(child, wx.Button):
+                child.SetLabel(label)
+                self.m_dirPickerTextureResizeOutputDir.Layout()  # 重新布局，避免按钮文字被截断
+                break
 
     # 点击【<-添加已处理图片】按钮
     def OnButtonAddProcessFilesClicked(self, event):

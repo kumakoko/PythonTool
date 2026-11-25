@@ -148,7 +148,7 @@ class MainDialog ( wx.Dialog ):
 		self.m_panelBatchConvert.SetSizer( bSizer9 )
 		self.m_panelBatchConvert.Layout()
 		bSizer9.Fit( self.m_panelBatchConvert )
-		self.m_notebook5.AddPage( self.m_panelBatchConvert, u"批量转换", True )
+		self.m_notebook5.AddPage( self.m_panelBatchConvert, u"批量转换", False )
 		self.m_panelImageViewAndGrid = wx.Panel( self.m_notebook5, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, 0 )
 		bSizer91 = wx.BoxSizer( wx.VERTICAL )
 
@@ -356,6 +356,56 @@ class MainDialog ( wx.Dialog ):
 		self.m_panelTextImageGenerator.Layout()
 		bSizer10.Fit( self.m_panelTextImageGenerator )
 		self.m_notebook5.AddPage( self.m_panelTextImageGenerator, u"文字图片生成器", False )
+		self.m_panelTextureResizer = wx.Panel( self.m_notebook5, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.TAB_TRAVERSAL )
+		bSizer201 = wx.BoxSizer( wx.VERTICAL )
+
+		self.m_staticText21 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"要调整的纹理图片文件", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText21.Wrap( -1 )
+
+		bSizer201.Add( self.m_staticText21, 0, wx.ALL, 5 )
+
+		self.m_listCtrlResizedTextures = wx.ListCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.DefaultPosition, wx.Size( 1000,-1 ), wx.LC_REPORT )
+		bSizer201.Add( self.m_listCtrlResizedTextures, 0, wx.ALL, 5 )
+
+		bSizer23 = wx.BoxSizer( wx.HORIZONTAL )
+
+		m_radioBoxOutputOptionsChoices = [ u"原目录原文件名覆盖输出", u"原目录原文件名加上后缀输出", u"指定目录原文件名输出", u"指定目录源文件名加上后缀输出" ]
+		self.m_radioBoxOutputOptions = wx.RadioBox( self.m_panelTextureResizer, wx.ID_ANY, u"输出选项", wx.DefaultPosition, wx.DefaultSize, m_radioBoxOutputOptionsChoices, 1, wx.RA_SPECIFY_COLS )
+		self.m_radioBoxOutputOptions.SetSelection( 1 )
+		bSizer23.Add( self.m_radioBoxOutputOptions, 0, wx.ALL, 5 )
+
+		wSizer1 = wx.WrapSizer( wx.HORIZONTAL, wx.WRAPSIZER_DEFAULT_FLAGS )
+
+		bSizer21 = wx.BoxSizer( wx.HORIZONTAL )
+
+		self.m_staticText23 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"文件名后缀", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText23.Wrap( -1 )
+
+		bSizer21.Add( self.m_staticText23, 0, wx.ALL, 5 )
+
+		self.m_textCtrlTextureNameSuffix = wx.TextCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 100,-1 ), 0 )
+		bSizer21.Add( self.m_textCtrlTextureNameSuffix, 0, wx.ALL, 5 )
+
+
+		wSizer1.Add( bSizer21, 1, wx.EXPAND, 5 )
+
+		self.m_dirPickerTextureResizeOutputDir = wx.DirPickerCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, u"Select a folder", wx.DefaultPosition, wx.Size( 600,-1 ), wx.DIRP_DEFAULT_STYLE )
+		wSizer1.Add( self.m_dirPickerTextureResizeOutputDir, 0, wx.ALL, 5 )
+
+		self.m_buttonDoResize = wx.Button( self.m_panelTextureResizer, wx.ID_ANY, u"执行尺寸调整", wx.DefaultPosition, wx.DefaultSize, 0 )
+		wSizer1.Add( self.m_buttonDoResize, 0, wx.ALL, 5 )
+
+
+		bSizer23.Add( wSizer1, 1, wx.EXPAND, 5 )
+
+
+		bSizer201.Add( bSizer23, 1, 0, 5 )
+
+
+		self.m_panelTextureResizer.SetSizer( bSizer201 )
+		self.m_panelTextureResizer.Layout()
+		bSizer201.Fit( self.m_panelTextureResizer )
+		self.m_notebook5.AddPage( self.m_panelTextureResizer, u"纹理图片尺寸调整", True )
 
 		bSizer3.Add( self.m_notebook5, 1, wx.EXPAND |wx.ALL, 5 )
 
@@ -385,6 +435,7 @@ class MainDialog ( wx.Dialog ):
 		self.m_textCtrlSplitCellName.Bind( wx.EVT_TEXT_ENTER, self.OnTextCtrlViewGridWidthTextEnter )
 		self.m_buttonSplitImage.Bind( wx.EVT_BUTTON, self.OnButtonSplitImageClicked )
 		self.m_btnGenerateSingleTextImage.Bind( wx.EVT_BUTTON, self.OnButtonClickGenerateSingleTextImage )
+		self.m_radioBoxOutputOptions.Bind( wx.EVT_RADIOBOX, self.m_radioBoxOutputOptionsOnRadioBox )
 
 	def __del__( self ):
 		pass
@@ -438,6 +489,9 @@ class MainDialog ( wx.Dialog ):
 		event.Skip()
 
 	def OnButtonClickGenerateSingleTextImage( self, event ):
+		event.Skip()
+
+	def m_radioBoxOutputOptionsOnRadioBox( self, event ):
 		event.Skip()
 
 
