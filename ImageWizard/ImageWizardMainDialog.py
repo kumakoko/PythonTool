@@ -35,6 +35,23 @@ class ImageWizardMainDialog(MainDialog.MainDialog):
         self.m_clipInfoData = {}
         self.m_comboBoxClipInfo.Bind(wx.EVT_COMBOBOX, self.OnComboBoxClipInfoSelected)
         self.m_colourPickerTransparent.SetColour(wx.Colour(247, 0, 255))
+        self.m_btnSetAllTexturesWidthAndHeight.Bind(wx.EVT_BUTTON, self.OnBtnSetAllTexturesWidthAndHeightClicked)
+        # 存储纹理尺寸调整的输出目录，点击目录选择按钮时更新
+        self.m_textureResizeOutputDir = ""
+        self.m_dirPickerTextureResizeOutputDir.Bind(wx.EVT_DIRPICKER_CHANGED,
+                                                    self.OnTextureResizeOutputDirChanged)
+        self.m_buttonResizeAllWidthHeight.Bind(wx.EVT_BUTTON, self.OnButtonResizeAllWidthHeightClicked)
+        # 双击某一行时，弹出 Choice 让用户改该行的重采样方式
+        self.m_listCtrlResizedTextures.Bind(wx.EVT_LIST_ITEM_ACTIVATED,
+                                            self.OnResizedTextureListItemActivated)
+        # 填充"指定全部纹理的重采样方式"下拉框，并绑定事件
+        self.m_comboBoxAllTextureResampleMode.SetItems(self.RESAMPLE_NAMES)
+        # 默认选 LANCZOS（数组第 3 项）
+        default_idx = self.RESAMPLE_NAMES.index("LANCZOS") if "LANCZOS" in self.RESAMPLE_NAMES else 0
+        self.m_comboBoxAllTextureResampleMode.SetSelection(default_idx)
+        self.m_comboBoxAllTextureResampleMode.Bind(wx.EVT_COMBOBOX,
+                                                    self.OnComboBoxAllTextureResampleModeSelected)
+        self.m_buttonClearAllTextureFile.Bind(wx.EVT_BUTTON, self.OnButtonClearAllTextureFileClicked)
 
     def _InitClipInfoListControl(self):
         # 获取HeaderCtrl并设置属性
@@ -45,12 +62,26 @@ class ImageWizardMainDialog(MainDialog.MainDialog):
         self.m_listCtrlClipInfo.InsertColumn(4, u"图块高度", width=60)
 
     def _InitResizedTexturesListControl(self):
-        # 初始化“纹理图片尺寸调整”列表控件（m_listCtrlResizedTextures）的列
+        # 初始化"纹理图片尺寸调整"列表控件（m_listCtrlResizedTextures）的列
         self.m_listCtrlResizedTextures.InsertColumn(0, u"纹理名字", width=250)  # 第1列：纹理的名字（字符串）
         self.m_listCtrlResizedTextures.InsertColumn(1, u"原宽度", width=80)    # 第2列：纹理原宽度（整数）
         self.m_listCtrlResizedTextures.InsertColumn(2, u"原高度", width=80)    # 第3列：纹理原高度（整数）
         self.m_listCtrlResizedTextures.InsertColumn(3, u"新宽度", width=80)    # 第4列：纹理新宽度（整数）
         self.m_listCtrlResizedTextures.InsertColumn(4, u"新高度", width=80)    # 第5列：纹理新高度（整数）
+        self.m_listCtrlResizedTextures.InsertColumn(5, u"重采样方式", width=110)  # 第6列：PIL resize 的重采样算法
+
+    # 六个可用的重采样算法，顺序和 Image.resize 的 resample 参数一致
+    # 字符串存到 ListCtrl 里方便用户看；处理时用 RESAMPLE_NAME_TO_PIL 转回 PIL 常量
+    RESAMPLE_NAMES = ["NEAREST", "BILINEAR", "BICUBIC", "LANCZOS", "BOX", "HAMMING"]
+
+    RESAMPLE_NAME_TO_PIL = {
+        "NEAREST": Image.NEAREST,
+        "BILINEAR": Image.BILINEAR,
+        "BICUBIC": Image.BICUBIC,
+        "LANCZOS": Image.LANCZOS,
+        "BOX": Image.BOX,
+        "HAMMING": Image.HAMMING,
+    }
 
     def _SetTextureResizeOutputDirButtonLabel(self, label):
         # wx.DirPickerCtrl 没有直接设置按钮文字的方法，
@@ -355,3 +386,197 @@ class ImageWizardMainDialog(MainDialog.MainDialog):
             output_file_path = os.path.join(output_dir, file_name_base + self.m_comboBoxSuffix.GetValue())
             self.m_listBoxOutputFiles.Append(output_file_path)
             result_img.save(output_file_path, format="png")
+
+    def OnTextureResizeOutputDirChanged(self, event):
+        """点击纹理尺寸调整页里的【选择导出目录】按钮后，把选中目录保存到变量。"""
+        self.m_textureResizeOutputDir = self.m_dirPickerTextureResizeOutputDir.GetPath()
+
+    def OnResizedTextureListItemActivated(self, event):
+        """双击 ListCtrl 某一行时，弹出 Choice 让用户选重采样方式。"""
+        row = event.GetIndex()
+        if row < 0:
+            return
+
+        current = self.m_listCtrlResizedTextures.GetItemText(row, 5).strip() or "LANCZOS"
+        if current in self.RESAMPLE_NAMES:
+            default = self.RESAMPLE_NAMES.index(current)
+        else:
+            default = self.RESAMPLE_NAMES.index("LANCZOS")
+
+        with wx.SingleChoiceDialog(
+                self,
+                "请选择该纹理的重采样方式：",
+                "选择重采样算法",
+                self.RESAMPLE_NAMES,
+                default) as dlg:
+            if dlg.ShowModal() == wx.ID_OK:
+                chosen = dlg.GetStringSelection()
+                self.m_listCtrlResizedTextures.SetItem(row, 5, chosen)
+                self.m_listCtrlResizedTextures.Refresh()
+
+    def OnComboBoxAllTextureResampleModeSelected(self, event):
+        """在"指定全部纹理的重采样方式"下拉框选择某一项时，把所有行的重采样方式列（列5）都改成该值。"""
+        mode = self.m_comboBoxAllTextureResampleMode.GetValue()
+        if not mode:
+            return
+        list_ctrl = self.m_listCtrlResizedTextures
+        row_count = list_ctrl.GetItemCount()
+        for row in range(row_count):
+            list_ctrl.SetItem(row, 5, mode)
+        list_ctrl.Refresh()
+
+    def OnButtonClearAllTextureFileClicked(self, event):
+        """点击【清空所有要调整的纹理图片文件】按钮：清空列表中的所有纹理信息。"""
+        self.m_listCtrlResizedTextures.DeleteAllItems()
+
+    def OnBtnSetAllTexturesWidthAndHeightClicked(self, event):
+        """点击【设置所有纹理的尺寸】按钮：把文本框里的新宽/高应用到列表中所有纹理。"""
+        # 1. 读取文本框输入并校验
+        new_width_str = self.m_textCtrlResizeNewWidth.GetValue().strip()
+        new_height_str = self.m_textCtrlResizeNewHeight.GetValue().strip()
+
+        if not new_width_str or not new_height_str:
+            wx.MessageBox("请先填写新的宽度和高度！", "提示", wx.OK | wx.ICON_INFORMATION)
+            return
+
+        try:
+            new_width = int(new_width_str)
+            new_height = int(new_height_str)
+        except ValueError:
+            wx.MessageBox("宽度和高度必须是整数！", "错误", wx.OK | wx.ICON_ERROR)
+            return
+
+        if new_width <= 0 or new_height <= 0:
+            wx.MessageBox("宽度和高度必须大于 0！", "错误", wx.OK | wx.ICON_ERROR)
+            return
+
+        # 2. 遍历列表所有行，更新"新宽度"(列3)和"新高度"(列4)
+        list_ctrl = self.m_listCtrlResizedTextures
+        row_count = list_ctrl.GetItemCount()
+        for row in range(row_count):
+            list_ctrl.SetItem(row, 3, str(new_width))
+            list_ctrl.SetItem(row, 4, str(new_height))
+
+        # 3. 刷新列表控件，确保界面重绘
+        list_ctrl.Refresh()
+
+        wx.MessageBox(f"已将 {row_count} 个纹理的尺寸设置为 {new_width} x {new_height}。",
+                      "完成", wx.OK | wx.ICON_INFORMATION)
+
+    def _computeResizeOutputPath(self, src_path):
+        """根据 m_radioBoxOutputOptions 的选择，算出 src_path 对应的最终输出路径。
+
+        返回: (final_output_path, output_dir_that_should_be_opened_for_user)
+        """
+        selection = self.m_radioBoxOutputOptions.GetSelection()
+        suffix = self.m_textCtrlResizeFileSuffix.GetValue().strip()
+        target_dir = self.m_textureResizeOutputDir  # 由目录选择按钮缓存的目标目录
+
+        src_dir = os.path.dirname(os.path.abspath(src_path))
+        src_name, src_ext = os.path.splitext(os.path.basename(src_path))
+
+        # 第1项：原目录原文件名覆盖输出
+        if selection == 0:
+            final_path = os.path.join(src_dir, src_name + src_ext)
+            open_dir = src_dir
+
+        # 第2项：原目录原文件名加上后缀输出
+        elif selection == 1:
+            final_path = os.path.join(src_dir, src_name + suffix + src_ext)
+            open_dir = src_dir
+
+        # 第3项：指定目录原文件名输出
+        elif selection == 2:
+            final_path = os.path.join(target_dir, src_name + src_ext)
+            open_dir = target_dir
+
+        # 第4项：指定目录原文件名加上后缀输出
+        else:  # selection == 3
+            final_path = os.path.join(target_dir, src_name + suffix + src_ext)
+            open_dir = target_dir
+
+        return final_path, open_dir
+
+    def OnButtonResizeAllWidthHeightClicked(self, event):
+        """点击【执行尺寸调整】按钮：遍历 m_listCtrlResizedTextures，
+        读取每行的源路径、新宽、新高，按输出选项缩放并保存。"""
+        list_ctrl = self.m_listCtrlResizedTextures
+        row_count = list_ctrl.GetItemCount()
+
+        if row_count == 0:
+            wx.MessageBox("列表里还没有纹理图片，请先把图片拖进来！", "提示",
+                          wx.OK | wx.ICON_INFORMATION)
+            return
+
+        # 1. 先校验一下全局输入是否齐全
+        selection = self.m_radioBoxOutputOptions.GetSelection()
+        suffix = self.m_textCtrlResizeFileSuffix.GetValue()
+
+        # 选项1、2不依赖指定目录；选项3、4必须选目录
+        if selection in (2, 3) and not self.m_textureResizeOutputDir:
+            wx.MessageBox("当前输出选项需要指定输出目录，请先点击【选择导出目录】按钮！",
+                          "提示", wx.OK | wx.ICON_INFORMATION)
+            return
+
+        # 选项2、4必须填后缀
+        if selection in (1, 3) and not suffix:
+            wx.MessageBox("当前输出选项需要填文件后缀，请在【输出文件的后缀】文本框中填写！",
+                          "提示", wx.OK | wx.ICON_INFORMATION)
+            return
+
+        # 2. 逐个处理
+        success_count = 0
+        fail_count = 0
+        opened_dir = None  # 最后一张成功输出的目录，用于后续打开资源管理器
+
+        for row in range(row_count):
+            try:
+                src_path = list_ctrl.GetItemText(row, 0).strip()
+                new_width_str = list_ctrl.GetItemText(row, 3).strip()
+                new_height_str = list_ctrl.GetItemText(row, 4).strip()
+                resample_name = list_ctrl.GetItemText(row, 5).strip() or "LANCZOS"
+
+                if not src_path or not os.path.isfile(src_path):
+                    fail_count += 1
+                    continue
+
+                new_width = int(new_width_str)
+                new_height = int(new_height_str)
+                if new_width <= 0 or new_height <= 0:
+                    fail_count += 1
+                    continue
+
+                # 把字符串名字映射回 PIL 重采样常量（非法值兜底用 BILINEAR）
+                resample = self.RESAMPLE_NAME_TO_PIL.get(resample_name, Image.BILINEAR)
+
+                final_path, open_dir = self._computeResizeOutputPath(src_path)
+
+                # 确保目标目录存在
+                out_dir = os.path.dirname(final_path)
+                os.makedirs(out_dir, exist_ok=True)
+
+                # 用 Pillow 打开 → 缩放到指定尺寸（使用该行指定的重采样算法）→ 保存
+                with Image.open(src_path) as img:
+                    resized = img.resize((new_width, new_height), resample)
+                    # 保存时保留原文件扩展名对应的格式；让 Pillow 自动从扩展名推断格式
+                    resized.save(final_path)
+
+                success_count += 1
+                opened_dir = open_dir
+
+            except Exception as e:
+                print(f"处理第 {row} 行时出错: {e}")
+                fail_count += 1
+
+        # 3. 全部处理完后，打开输出目录，并弹出 MessageBox
+        if opened_dir:
+            try:
+                os.startfile(opened_dir)  # Windows 下用资源管理器打开目录
+            except Exception:
+                pass
+
+        wx.MessageBox(
+            f"纹理尺寸调整导出完毕！\n\n"
+            f"成功：{success_count} 个\n"
+            f"失败：{fail_count} 个",
+            "完成", wx.OK | wx.ICON_INFORMATION)

@@ -57,5 +57,6 @@ class TextureListCtrlFileDropTarget(wx.FileDropTarget):
             self.list_ctrl.SetItem(row, 2, str(height))  # 原高度
             self.list_ctrl.SetItem(row, 3, str(width))   # 新宽度，先对应原宽度
             self.list_ctrl.SetItem(row, 4, str(height))  # 新高度，先对应原高度
+            self.list_ctrl.SetItem(row, 5, "LANCZOS")    # 重采样方式默认 LANCZOS
 
         return True

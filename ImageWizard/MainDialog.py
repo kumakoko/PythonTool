@@ -369,31 +369,70 @@ class MainDialog ( wx.Dialog ):
 
 		bSizer23 = wx.BoxSizer( wx.HORIZONTAL )
 
-		m_radioBoxOutputOptionsChoices = [ u"原目录原文件名覆盖输出", u"原目录原文件名加上后缀输出", u"指定目录原文件名输出", u"指定目录源文件名加上后缀输出" ]
+		m_radioBoxOutputOptionsChoices = [ u"原目录原文件名覆盖输出", u"原目录原文件名加上后缀输出", u"指定目录原文件名输出", u"指定目录原文件名加上后缀输出" ]
 		self.m_radioBoxOutputOptions = wx.RadioBox( self.m_panelTextureResizer, wx.ID_ANY, u"输出选项", wx.DefaultPosition, wx.DefaultSize, m_radioBoxOutputOptionsChoices, 1, wx.RA_SPECIFY_COLS )
 		self.m_radioBoxOutputOptions.SetSelection( 1 )
 		bSizer23.Add( self.m_radioBoxOutputOptions, 0, wx.ALL, 5 )
 
 		wSizer1 = wx.WrapSizer( wx.HORIZONTAL, wx.WRAPSIZER_DEFAULT_FLAGS )
 
-		bSizer21 = wx.BoxSizer( wx.HORIZONTAL )
+		bSizer24 = wx.BoxSizer( wx.HORIZONTAL )
 
-		self.m_staticText23 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"文件名后缀", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText23.Wrap( -1 )
+		self.m_staticText25 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"输出文件的后缀", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText25.Wrap( -1 )
 
-		bSizer21.Add( self.m_staticText23, 0, wx.ALL, 5 )
+		bSizer24.Add( self.m_staticText25, 0, wx.ALL, 5 )
 
-		self.m_textCtrlTextureNameSuffix = wx.TextCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 100,-1 ), 0 )
-		bSizer21.Add( self.m_textCtrlTextureNameSuffix, 0, wx.ALL, 5 )
+		self.m_textCtrlResizeFileSuffix = wx.TextCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.DefaultSize, 0 )
+		bSizer24.Add( self.m_textCtrlResizeFileSuffix, 0, wx.ALL, 5 )
+
+		self.m_staticText261 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"全体新纹理的高度和宽度 W", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText261.Wrap( -1 )
+
+		bSizer24.Add( self.m_staticText261, 0, wx.ALL, 5 )
+
+		self.m_textCtrlResizeNewWidth = wx.TextCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.DefaultSize, 0 )
+		bSizer24.Add( self.m_textCtrlResizeNewWidth, 0, wx.ALL, 5 )
+
+		self.m_staticText2611 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"H", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText2611.Wrap( -1 )
+
+		bSizer24.Add( self.m_staticText2611, 0, wx.ALL, 5 )
+
+		self.m_textCtrlResizeNewHeight = wx.TextCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.DefaultSize, 0 )
+		bSizer24.Add( self.m_textCtrlResizeNewHeight, 0, wx.ALL, 5 )
+
+		self.m_btnSetAllTexturesWidthAndHeight = wx.Button( self.m_panelTextureResizer, wx.ID_ANY, u"设置所有纹理的尺寸", wx.DefaultPosition, wx.DefaultSize, 0 )
+		bSizer24.Add( self.m_btnSetAllTexturesWidthAndHeight, 0, wx.ALL, 5 )
 
 
-		wSizer1.Add( bSizer21, 1, wx.EXPAND, 5 )
+		wSizer1.Add( bSizer24, 1, wx.EXPAND, 5 )
+
+		bSizer231 = wx.BoxSizer( wx.HORIZONTAL )
+
+		self.m_staticText251 = wx.StaticText( self.m_panelTextureResizer, wx.ID_ANY, u"指定全部纹理的重采样方式", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText251.Wrap( -1 )
+
+		bSizer231.Add( self.m_staticText251, 0, wx.ALL, 5 )
+
+		m_comboBoxAllTextureResampleModeChoices = []
+		self.m_comboBoxAllTextureResampleMode = wx.ComboBox( self.m_panelTextureResizer, wx.ID_ANY, u"Combo!", wx.DefaultPosition, wx.DefaultSize, m_comboBoxAllTextureResampleModeChoices, 0 )
+		bSizer231.Add( self.m_comboBoxAllTextureResampleMode, 0, wx.ALL, 5 )
+
+
+		bSizer231.Add( ( 30, 0), 1, wx.EXPAND, 5 )
+
+		self.m_buttonClearAllTextureFile = wx.Button( self.m_panelTextureResizer, wx.ID_ANY, u"清空所有要调整的纹理图片文件", wx.DefaultPosition, wx.DefaultSize, 0 )
+		bSizer231.Add( self.m_buttonClearAllTextureFile, 0, wx.ALL, 5 )
+
+
+		wSizer1.Add( bSizer231, 1, wx.EXPAND, 5 )
 
 		self.m_dirPickerTextureResizeOutputDir = wx.DirPickerCtrl( self.m_panelTextureResizer, wx.ID_ANY, wx.EmptyString, u"Select a folder", wx.DefaultPosition, wx.Size( 600,-1 ), wx.DIRP_DEFAULT_STYLE )
 		wSizer1.Add( self.m_dirPickerTextureResizeOutputDir, 0, wx.ALL, 5 )
 
-		self.m_buttonDoResize = wx.Button( self.m_panelTextureResizer, wx.ID_ANY, u"执行尺寸调整", wx.DefaultPosition, wx.DefaultSize, 0 )
-		wSizer1.Add( self.m_buttonDoResize, 0, wx.ALL, 5 )
+		self.m_buttonResizeAllWidthHeight = wx.Button( self.m_panelTextureResizer, wx.ID_ANY, u"执行尺寸调整", wx.DefaultPosition, wx.DefaultSize, 0 )
+		wSizer1.Add( self.m_buttonResizeAllWidthHeight, 0, wx.ALL, 5 )
 
 
 		bSizer23.Add( wSizer1, 1, wx.EXPAND, 5 )
